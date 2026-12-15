@@ -38,9 +38,10 @@ public class Bullet : MonoBehaviour
 
         hasHit = true;
 
-        GroundDiggable ground = collision.collider.GetComponentInParent<GroundDiggable>();
+        GroundDiggable ground =
+            collision.collider.GetComponentInParent<GroundDiggable>();
 
-        if (ground != null && collision.collider.CompareTag("ground"))
+        if (ground != null && collision.contactCount > 0)
         {
             Vector2 impactPoint = collision.GetContact(0).point;
             ground.Dig(impactPoint);
@@ -58,9 +59,10 @@ public class Bullet : MonoBehaviour
 
         hasHit = true;
 
-        GroundDiggable ground = other.GetComponentInParent<GroundDiggable>();
+        GroundDiggable ground =
+            other.GetComponentInParent<GroundDiggable>();
 
-        if (ground != null && other.CompareTag("ground"))
+        if (ground != null)
         {
             ground.Dig(transform.position);
         }

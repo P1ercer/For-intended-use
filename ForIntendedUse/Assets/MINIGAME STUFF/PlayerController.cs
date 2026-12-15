@@ -19,6 +19,7 @@ public class PlayerController : MonoBehaviour
     private Rigidbody2D body;
     private Collider2D playerCollider;
     private float horizontalInput;
+    private bool jumpRequested;
     private bool facingRight = true;
 
     private void Awake()
@@ -27,13 +28,22 @@ public class PlayerController : MonoBehaviour
         playerCollider = GetComponent<Collider2D>();
 
         body.bodyType = RigidbodyType2D.Dynamic;
-        body.freezeRotation = true;
+        body.simulated = true;
+
+        // Prevent Inspector constraints from locking horizontal movement.
+        body.constraints = RigidbodyConstraints2D.FreezeRotation;
     }
 
     private void Update()
     {
         ReadMovementInput();
-        HandleJump();
+
+        if (Keyboard.current != null &&
+            Keyboard.current.spaceKey.wasPressedThisFrame)
+        {
+            jumpRequested = true;
+        }
+
         HandleShooting();
     }
 
@@ -42,6 +52,15 @@ public class PlayerController : MonoBehaviour
         body.linearVelocity = new Vector2(
             horizontalInput * moveSpeed,
             body.linearVelocity.y);
+
+        if (jumpRequested && IsStandingOnGround())
+        {
+            body.linearVelocity = new Vector2(
+                body.linearVelocity.x,
+                jumpForce);
+
+            jumpRequested = false;
+        }
 
         if (horizontalInput > 0f && !facingRight)
         {
@@ -62,31 +81,19 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        if (Keyboard.current.aKey.isPressed)
+        if (Keyboard.current.aKey.isPressed ||
+            Keyboard.current.leftArrowKey.isPressed)
         {
             horizontalInput -= 1f;
         }
 
-        if (Keyboard.current.dKey.isPressed)
+        if (Keyboard.current.dKey.isPressed ||
+            Keyboard.current.rightArrowKey.isPressed)
         {
             horizontalInput += 1f;
         }
-    }
 
-    private void HandleJump()
-    {
-        if (Keyboard.current == null)
-        {
-            return;
-        }
-
-        if (Keyboard.current.spaceKey.wasPressedThisFrame &&
-            IsStandingOnGround())
-        {
-            body.linearVelocity = new Vector2(
-                body.linearVelocity.x,
-                jumpForce);
-        }
+        horizontalInput = Mathf.Clamp(horizontalInput, -1f, 1f);
     }
 
     private void HandleShooting()
@@ -106,17 +113,40 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        Vector3 mouseScreenPosition = Mouse.current.position.ReadValue();
+        Vector2 mouseScreenPosition = Mouse.current.position.ReadValue();
+
+        float cameraDepth = Mathf.Abs(
+            mainCamera.transform.position.z - firePoint.position.z);
+
         Vector3 mouseWorldPosition = mainCamera.ScreenToWorldPoint(
-            mouseScreenPosition);
+            new Vector3(
+                mouseScreenPosition.x,
+                mouseScreenPosition.y,
+                cameraDepth));
 
         Vector2 direction = (
             mouseWorldPosition - firePoint.position).normalized;
 
-        if (direction == Vector2.zero)
+        if (direction.sqrMagnitude <= 0.001f)
         {
             return;
         }
+
+        float angle = Mathf.Atan2(
+            direction.y,
+            direction.x) * Mathf.Rad2Deg;
+
+        Quaternion bulletRotation = Quaternion.Euler(
+            0f,
+            0f,
+            angle);
+
+        Bullet bullet = Instantiate(
+            bulletPrefab,
+            firePoint.position,
+            bulletRotation);
+
+        bullet.Initialize(direction, bulletSpeed, gameObject);
 
         if (direction.x > 0f && !facingRight)
         {
@@ -126,38 +156,37 @@ public class PlayerController : MonoBehaviour
         {
             Flip();
         }
-
-        Bullet bullet = Instantiate(
-            bulletPrefab,
-            firePoint.position,
-            Quaternion.identity);
-
-        bullet.Initialize(direction, bulletSpeed, gameObject);
     }
 
     private bool IsStandingOnGround()
     {
         Bounds bounds = playerCollider.bounds;
 
-        Vector2 rayOrigin = new Vector2(
+        Vector2 checkSize = new Vector2(
+            bounds.size.x * 0.8f,
+            groundCheckDistance);
+
+        // Place the check below the player's collider.
+        Vector2 checkPosition = new Vector2(
             bounds.center.x,
-            bounds.min.y - 0.01f);
+            bounds.min.y - groundCheckDistance * 0.5f);
 
-        int layerMask = groundLayer.value;
+        Collider2D[] surfaceColliders = Physics2D.OverlapBoxAll(
+            checkPosition,
+            checkSize,
+            0f,
+            Physics2D.AllLayers);
 
-        if (layerMask == 0)
+        foreach (Collider2D surfaceCollider in surfaceColliders)
         {
-            layerMask = Physics2D.AllLayers;
+            if (surfaceCollider != null &&
+                !surfaceCollider.transform.IsChildOf(transform))
+            {
+                return true;
+            }
         }
 
-        RaycastHit2D hit = Physics2D.Raycast(
-            rayOrigin,
-            Vector2.down,
-            groundCheckDistance,
-            layerMask);
-
-        return hit.collider != null &&
-               hit.collider.CompareTag("ground");
+        return false;
     }
 
     private void Flip()
