@@ -36,17 +36,15 @@ public class Bullet : MonoBehaviour
             return;
         }
 
-        hasHit = true;
-
         GroundDiggable ground =
             collision.collider.GetComponentInParent<GroundDiggable>();
 
         if (ground != null && collision.contactCount > 0)
         {
-            Vector2 impactPoint = collision.GetContact(0).point;
-            ground.Dig(impactPoint);
+            ground.Dig(collision.GetContact(0).point);
         }
 
+        hasHit = true;
         Destroy(gameObject);
     }
 
@@ -57,8 +55,6 @@ public class Bullet : MonoBehaviour
             return;
         }
 
-        hasHit = true;
-
         GroundDiggable ground =
             other.GetComponentInParent<GroundDiggable>();
 
@@ -67,6 +63,7 @@ public class Bullet : MonoBehaviour
             ground.Dig(transform.position);
         }
 
+        hasHit = true;
         Destroy(gameObject);
     }
 }
