@@ -6,8 +6,8 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 2cda990e2423bbf4892e6590ba056729
+    path: Assets/MINIGAME STUFF/MiniGame Sample.unity
+    guid: 60404f0957057da49b3e504231c0b808
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 3a652f6b5981ea94681ddc21c00e9aff,
       type: 3}
