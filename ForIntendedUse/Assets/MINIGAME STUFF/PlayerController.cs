@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(Collider2D))]
@@ -11,16 +12,20 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float groundCheckDistance = 0.12f;
     [SerializeField] private LayerMask groundLayer;
 
-    [Header("Shooting")]
-    [SerializeField] private Bullet bulletPrefab;
-    [SerializeField] private Transform firePoint;
-    [SerializeField] private float bulletSpeed = 18f;
+    [Header("Slamming")]
+    [SerializeField] private int maxSlams = 3;
+    [SerializeField] private float slamRadius = 0.5f;
+    [SerializeField] private float slamDistance = 1f;
+    [SerializeField] private float slamDashSpeed = 8f;
+    [SerializeField] private SlamCounter slamCounter;
 
     private Rigidbody2D body;
     private Collider2D playerCollider;
     private float horizontalInput;
     private bool jumpRequested;
     private bool facingRight = true;
+    private int remainingSlams;
+    private float pendingDashDirection;
 
     private void Awake()
     {
@@ -32,6 +37,19 @@ public class PlayerController : MonoBehaviour
 
         // Prevent Inspector constraints from locking horizontal movement.
         body.constraints = RigidbodyConstraints2D.FreezeRotation;
+
+        remainingSlams = Mathf.Max(0, maxSlams);
+        if (slamCounter == null)
+        {
+            slamCounter = FindObjectOfType<SlamCounter>();
+        }
+
+        if (slamCounter == null)
+        {
+            slamCounter = CreateSlamCounter();
+        }
+
+        UpdateSlamCounter();
     }
 
     private void Update()
@@ -44,7 +62,8 @@ public class PlayerController : MonoBehaviour
             jumpRequested = true;
         }
 
-        HandleShooting();
+        HandleSlam();
+        HandleSlamDash();
     }
 
     private void FixedUpdate()
@@ -52,6 +71,16 @@ public class PlayerController : MonoBehaviour
         body.linearVelocity = new Vector2(
             horizontalInput * moveSpeed,
             body.linearVelocity.y);
+
+        if (Mathf.Abs(pendingDashDirection) > 0.01f)
+        {
+            body.linearVelocity = new Vector2(
+                pendingDashDirection * slamDashSpeed,
+                body.linearVelocity.y);
+            pendingDashDirection = 0f;
+        }
+
+        ApplyGroundSlopeMovement();
 
         if (jumpRequested && IsStandingOnGround())
         {
@@ -70,6 +99,27 @@ public class PlayerController : MonoBehaviour
         {
             Flip();
         }
+    }
+
+    private SlamCounter CreateSlamCounter()
+    {
+        GameObject counterObject = new GameObject("SlamCounter");
+        Canvas canvas = counterObject.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        counterObject.AddComponent<CanvasScaler>();
+        counterObject.AddComponent<GraphicRaycaster>();
+
+        SlamCounter counter = counterObject.AddComponent<SlamCounter>();
+        RectTransform rectTransform =
+            counter.GetComponent<RectTransform>();
+
+        rectTransform.anchorMin = new Vector2(0f, 1f);
+        rectTransform.anchorMax = new Vector2(0f, 1f);
+        rectTransform.pivot = new Vector2(0f, 1f);
+        rectTransform.anchoredPosition = new Vector2(20f, -20f);
+        rectTransform.sizeDelta = new Vector2(220f, 40f);
+
+        return counter;
     }
 
     private void ReadMovementInput()
@@ -96,65 +146,83 @@ public class PlayerController : MonoBehaviour
         horizontalInput = Mathf.Clamp(horizontalInput, -1f, 1f);
     }
 
-    private void HandleShooting()
+    private void HandleSlam()
     {
         if (Mouse.current == null ||
             !Mouse.current.leftButton.wasPressedThisFrame ||
-            bulletPrefab == null ||
-            firePoint == null)
+            remainingSlams <= 0)
         {
             return;
         }
 
-        Camera mainCamera = Camera.main;
+        RaycastHit2D hit = Physics2D.Raycast(
+            playerCollider.bounds.center,
+            Vector2.down,
+            playerCollider.bounds.extents.y + slamDistance,
+            groundLayer);
 
-        if (mainCamera == null)
+        if (hit.collider == null)
         {
             return;
         }
 
-        Vector2 mouseScreenPosition = Mouse.current.position.ReadValue();
+        GroundDiggable ground =
+            hit.collider.GetComponentInParent<GroundDiggable>();
 
-        float cameraDepth = Mathf.Abs(
-            mainCamera.transform.position.z - firePoint.position.z);
-
-        Vector3 mouseWorldPosition = mainCamera.ScreenToWorldPoint(
-            new Vector3(
-                mouseScreenPosition.x,
-                mouseScreenPosition.y,
-                cameraDepth));
-
-        Vector2 direction = (
-            mouseWorldPosition - firePoint.position).normalized;
-
-        if (direction.sqrMagnitude <= 0.001f)
+        if (ground == null)
         {
             return;
         }
 
-        float angle = Mathf.Atan2(
-            direction.y,
-            direction.x) * Mathf.Rad2Deg;
+        Vector2 craterPosition =
+            hit.point + Vector2.down * slamRadius * 0.5f;
+        ground.Dig(craterPosition, slamRadius);
+        remainingSlams--;
+        UpdateSlamCounter();
+    }
 
-        Quaternion bulletRotation = Quaternion.Euler(
-            0f,
-            0f,
-            angle);
-
-        Bullet bullet = Instantiate(
-            bulletPrefab,
-            firePoint.position,
-            bulletRotation);
-
-        bullet.Initialize(direction, bulletSpeed, gameObject);
-
-        if (direction.x > 0f && !facingRight)
+    private void HandleSlamDash()
+    {
+        if (Mouse.current == null ||
+            !Mouse.current.rightButton.wasPressedThisFrame ||
+            remainingSlams <= 0)
         {
-            Flip();
+            return;
         }
-        else if (direction.x < 0f && facingRight)
+
+        float direction = facingRight ? 1f : -1f;
+        RaycastHit2D hit = Physics2D.Raycast(
+            playerCollider.bounds.center,
+            Vector2.right * direction,
+            playerCollider.bounds.extents.x + slamDistance,
+            groundLayer);
+
+        if (hit.collider == null)
         {
-            Flip();
+            return;
+        }
+
+        GroundDiggable ground =
+            hit.collider.GetComponentInParent<GroundDiggable>();
+
+        if (ground == null)
+        {
+            return;
+        }
+
+        Vector2 craterPosition =
+            hit.point + Vector2.right * direction * slamRadius * 0.5f;
+        ground.Dig(craterPosition, slamRadius);
+        remainingSlams--;
+        pendingDashDirection = direction;
+        UpdateSlamCounter();
+    }
+
+    private void UpdateSlamCounter()
+    {
+        if (slamCounter != null)
+        {
+            slamCounter.SetRemainingSlams(remainingSlams);
         }
     }
 
@@ -187,6 +255,38 @@ public class PlayerController : MonoBehaviour
         }
 
         return false;
+    }
+
+    private void ApplyGroundSlopeMovement()
+    {
+        if (Mathf.Abs(horizontalInput) <= 0.01f ||
+            !IsStandingOnGround())
+        {
+            return;
+        }
+
+        RaycastHit2D hit = Physics2D.Raycast(
+            playerCollider.bounds.center,
+            Vector2.down,
+            playerCollider.bounds.extents.y + 0.3f,
+            groundLayer);
+
+        if (hit.collider == null)
+        {
+            return;
+        }
+
+        Vector2 tangent = new Vector2(
+            hit.normal.y,
+            -hit.normal.x).normalized;
+
+        if (tangent.x * horizontalInput < 0f)
+        {
+            tangent = -tangent;
+        }
+
+        body.linearVelocity = tangent *
+            (Mathf.Abs(horizontalInput) * moveSpeed);
     }
 
     private void Flip()

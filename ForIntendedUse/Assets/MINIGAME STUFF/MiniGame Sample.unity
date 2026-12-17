@@ -127,17 +127,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: -8810368313319936682, guid: 301189bed692000499a0a4f0a7c47779,
-        type: 3}
-      propertyPath: m_Actions
-      value: 
-      objectReference: {fileID: -944628639613478452, guid: 3a652f6b5981ea94681ddc21c00e9aff,
-        type: 3}
-    - target: {fileID: -8810368313319936682, guid: 301189bed692000499a0a4f0a7c47779,
-        type: 3}
-      propertyPath: m_DefaultActionMap
-      value: Actions
-      objectReference: {fileID: 0}
     - target: {fileID: 610424267723356979, guid: 301189bed692000499a0a4f0a7c47779,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -193,20 +182,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: PlayerEX
       objectReference: {fileID: 0}
-    - target: {fileID: 7070405455756999454, guid: 301189bed692000499a0a4f0a7c47779,
+    - target: {fileID: 8318132772090121495, guid: 301189bed692000499a0a4f0a7c47779,
         type: 3}
-      propertyPath: m_Constraints
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7070405455756999454, guid: 301189bed692000499a0a4f0a7c47779,
-        type: 3}
-      propertyPath: m_GravityScale
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8213320613525120863, guid: 301189bed692000499a0a4f0a7c47779,
-        type: 3}
-      propertyPath: field of view
-      value: 41.6
+      propertyPath: slamRadius
+      value: 3
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -223,10 +202,9 @@ GameObject:
   m_Component:
   - component: {fileID: 855607003}
   - component: {fileID: 855607005}
-  - component: {fileID: 855607006}
   m_Layer: 3
   m_Name: spriterenderer1
-  m_TagString: Untagged
+  m_TagString: ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -306,22 +284,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!114 &855607006
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 855607002}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ff8c7f3985694bc4fa2029833904bb50, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GroundDiggable
-  trenchRadius: 0.25
-  alphaThreshold: 0.1
-  colliderPixelStep: 4
-  generateCollider: 1
 --- !u!1 &947137869
 GameObject:
   m_ObjectHideFlags: 0
@@ -381,9 +343,10 @@ GameObject:
   - component: {fileID: 1788433364}
   - component: {fileID: 1788433369}
   - component: {fileID: 1788433368}
+  - component: {fileID: 1788433370}
   m_Layer: 3
   m_Name: Tilemap
-  m_TagString: Untagged
+  m_TagString: ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -64019,6 +63982,23 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 0
+--- !u!114 &1788433370
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1788433362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff8c7f3985694bc4fa2029833904bb50, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GroundDiggable
+  trenchRadius: 5
+  colliderResolution: 2
+  colliderBlocksPerFrame: 128
+  trenchEdgePoints: 16
+  trenchSideArcDegrees: 60
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

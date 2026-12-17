@@ -155,7 +155,7 @@ Rigidbody2D:
   m_Interpolate: 0
   m_SleepingMode: 1
   m_CollisionDetection: 0
-  m_Constraints: 0
+  m_Constraints: 1
 --- !u!61 &8795941289216031159
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -220,10 +220,11 @@ MonoBehaviour:
   groundLayer:
     serializedVersion: 2
     m_Bits: 8
-  bulletPrefab: {fileID: -8089632953435674683, guid: e7194f029d3ac7b45970ac5f1367166a,
-    type: 3}
-  firePoint: {fileID: 781354863939700067}
-  bulletSpeed: 18
+  maxSlams: 99
+  slamRadius: 1
+  slamDistance: 1
+  slamDashSpeed: 8
+  slamCounter: {fileID: 0}
 --- !u!114 &-8810368313319936682
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -252,7 +253,7 @@ MonoBehaviour:
   m_ActionEvents: []
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: 
-  m_DefaultActionMap: 
+  m_DefaultActionMap: Actions
   m_SplitScreenIndex: -1
   m_Camera: {fileID: 0}
 --- !u!1 &8178308703952313825
@@ -322,7 +323,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 75
+  field of view: 41.6
   orthographic: 0
   orthographic size: 5
   m_Depth: 0
